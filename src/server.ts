@@ -1,23 +1,24 @@
 import { createServer } from "node:http";
 import app from "./app.js";
 import { env } from "./config/env.js";
-
-const SHUTDOWN_TIMEOUT_MS = 10_000;
+import { logger } from "./config/logger.js";
+import { SHUTDOWN_TIMEOUT_MS } from "./utils/constants/index.js";
 
 export function startServer(): void {
+
     const server = createServer(app);
 
     server.on("error", (error: NodeJS.ErrnoException) => {
         if (error.code === "EADDRINUSE") {
-            console.error(`Port ${env.port} is already in use.`);
+            logger?.error(error, `Port ${env.port} is already in use.`);
         } else {
-            console.error("Server failed to start:", error);
+            logger?.error(error, "Server failed to start:");
         }
         process.exit(1);
     });
 
     server.listen(env.port, () => {
-        console.log(`Server listening on http://localhost:${env.port} (${env.nodeEnv})`);
+        logger?.info(`Server listening on http://localhost:${env.port} (${env.nodeEnv})`);
     });
 
     let isShuttingDown = false;
@@ -27,17 +28,17 @@ export function startServer(): void {
             return;
         }
         isShuttingDown = true;
-        console.log(`${signal} received, shutting down...`);
+        logger?.warn({ signal: signal }, `${signal} received, shutting down...`);
 
         const forceExit = setTimeout(() => {
-            console.error("Shutdown timed out, forcing exit.");
+            logger?.error("Shutdown timed out, forcing exit.");
             process.exit(1);
         }, SHUTDOWN_TIMEOUT_MS);
         forceExit.unref();
 
         server.close((error) => {
             if (error) {
-                console.error("Error during shutdown:", error);
+                logger?.error(error, "Error during shutdown:");
                 process.exit(1);
             }
             process.exit(0);
