@@ -1,0 +1,5 @@
+const SHUTDOWN_TIMEOUT_MS = 10_000;
+
+export {
+    SHUTDOWN_TIMEOUT_MS
+}
