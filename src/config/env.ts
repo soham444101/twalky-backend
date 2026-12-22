@@ -32,6 +32,7 @@ function readOrigin(): string[] {
 }
 
 function readPort(): number {
+    // console.log("Read port called")
     const rawPort = process.env.PORT?.trim();
 
     if (!rawPort) {
@@ -51,5 +52,5 @@ export const env = {
     nodeEnv: process.env.NODE_ENV ?? "production",
     port: readPort(),
     origins: process.env.ALLORIGINS ? "*" : readOrigin(),
-    
+    level:process.env.LOG_LEVEL
 };
