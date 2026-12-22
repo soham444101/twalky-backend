@@ -50,6 +50,7 @@ function readPort(): number {
 
 export const env = {
     nodeEnv: process.env.NODE_ENV ?? "production",
+    dbUrl: process.env.DB_URL,
     port: readPort(),
     origins: process.env.ALLORIGINS ? "*" : readOrigin(),
     level:process.env.LOG_LEVEL

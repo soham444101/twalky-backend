@@ -1,7 +1,7 @@
 import express from "express";
 import morgan from "morgan";
 import cors from "cors";
-import { env } from "./config/env.js";
+import { env } from "./config/env.config.js";
 import corsOptions from "./utils/structure/cors.structure.js";
 
 const app = express();

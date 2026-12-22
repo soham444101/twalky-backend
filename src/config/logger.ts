@@ -1,5 +1,5 @@
 import pino, { Logger } from "pino";
-import { env } from "./env.js";
+import { env } from "./env.config.js";
 
 const isLocal = env.nodeEnv !== "production";
 let logger: Logger | null = null;

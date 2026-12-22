@@ -1,10 +1,23 @@
 import { createServer } from "node:http";
 import app from "./app.js";
-import { env } from "./config/env.js";
+import { env } from "./config/env.config.js";
 import { logger } from "./config/logger.js";
+import { CloseDb, ConnectDb } from "./db/index.db.js";
 import { SHUTDOWN_TIMEOUT_MS } from "./utils/constants/index.js";
 
-export function startServer(): void {
+export async function startServer(): Promise<void> {
+    try {
+        await ConnectDb();
+        logger?.info("Database connection established.");
+    } catch (error) {
+        logger?.error(error, "Database connection failed; server will not start.");
+        try {
+            await CloseDb();
+        } catch (closeError) {
+            logger?.error(closeError, "Failed to close database pool:");
+        }
+        process.exit(1);
+    }
 
     const server = createServer(app);
 
@@ -14,7 +27,13 @@ export function startServer(): void {
         } else {
             logger?.error(error, "Server failed to start:");
         }
-        process.exit(1);
+        void CloseDb().then(
+            () => process.exit(1),
+            (closeError) => {
+                logger?.error(closeError, "Failed to close database pool:");
+                process.exit(1);
+            }
+        );
     });
 
     server.listen(env.port, () => {
@@ -39,9 +58,15 @@ export function startServer(): void {
         server.close((error) => {
             if (error) {
                 logger?.error(error, "Error during shutdown:");
-                process.exit(1);
             }
-            process.exit(0);
+            void CloseDb()
+                .then(() => {
+                    process.exit(error ? 1 : 0);
+                })
+                .catch((closeError) => {
+                    logger?.error(closeError, "Failed to close database pool");
+                    process.exit(1);
+                });
         });
         server.closeIdleConnections();
     };
