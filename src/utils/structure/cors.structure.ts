@@ -1,4 +1,4 @@
-import { env } from "../../config/env.js";
+import { env } from "../../config/env.config.js";
 import type { CorsOptions } from "cors";
 
 const corsOptions: CorsOptions = {

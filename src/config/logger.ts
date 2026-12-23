@@ -1,14 +1,14 @@
 import pino, { Logger } from "pino";
+import { env } from "./env.config.js";
 
-const isLocal = process.env.NODE_ENV !== "production";
+const isLocal = env.nodeEnv !== "production";
 let logger: Logger | null = null;
 
 const pinoConfig = {
-    level: process.env.LOG_LEVEL || "info",
+    level: env.level,
     base: {
         service: "twalky-backend",
-        environment: process.env.NODE_ENV,
-        pid: process.pid
+        environment: env.nodeEnv,
     },
     timestamp: pino.stdTimeFunctions.isoTime,
     formatters: {
