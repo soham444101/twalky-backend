@@ -28,7 +28,7 @@ function readOrigins(): string[] {
     return origins;
 }
 
-export const env = {
+export const env = Object.freeze({
     nodeEnv: validateEnum(process.env.NODE_ENV, "NODE_ENV", NODE_ENV_VALUES, "production"),
     dbUrl: validateUrl(process.env.DB_URL, "DB_URL", ["postgres:", "postgresql:"]).toString(),
     port: validateNumber(process.env.PORT, "PORT", {
@@ -40,4 +40,4 @@ export const env = {
     }),
     origins: validateBoolean(process.env.ALLORIGINS, "ALLORIGINS", false) ? "*" : readOrigins(),
     level: validateEnum(process.env.LOG_LEVEL, "LOG_LEVEL", LOG_LEVEL_VALUES, "info")
-};
+});
