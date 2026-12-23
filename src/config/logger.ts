@@ -5,7 +5,7 @@ const isLocal = env.nodeEnv !== "production";
 let logger: Logger | null = null;
 
 const pinoConfig = {
-    level: env.level || "info",
+    level: env.level,
     base: {
         service: "twalky-backend",
         environment: env.nodeEnv,

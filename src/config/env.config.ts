@@ -1,57 +1,43 @@
+import {
+    validateBoolean,
+    validateEnum,
+    validateNumber,
+    validateString,
+    validateUrl
+} from "../utils/helper.js";
+
 const DEFAULT_PORT = 5000;
+const NODE_ENV_VALUES = ["development", "production", "test"] as const;
+const LOG_LEVEL_VALUES = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
 
-function readOrigin(): string[] {
-    try {
-        const configuredOrigins: unknown = process.env.ORIGINS;
-        const rawOrigins = typeof configuredOrigins === "string"
-            ? configuredOrigins
-            : String(configuredOrigins ?? "");
-        const originsString = rawOrigins.trim();
+function readOrigins(): string[] {
+    const originsString = validateString(process.env.ORIGINS, "ORIGINS");
+    const origins = originsString.split(",").map((origin) => origin.trim());
 
-        if (!originsString) {
-            throw new Error("ORIGINS must be a non-empty comma-separated string.");
-        }
-
-        const origins = originsString.split(",").map((origin) => origin.trim());
-        if (origins.length === 0 || origins.some((origin) => origin.length === 0)) {
-            throw new Error("ORIGINS must contain at least one non-empty origin.");
-        }
-
-        for (const origin of origins) {
-            const parsedOrigin = new URL(origin);
-            if ((parsedOrigin.protocol !== "http:" && parsedOrigin.protocol !== "https:") || parsedOrigin.origin !== origin) {
-                throw new Error(`Invalid origin "${origin}". Expected an http(s) origin without a path.`);
-            }
-        }
-
-        return origins;
-    } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        throw new Error(`Failed to read ORIGINS: ${message}`, { cause: error });
-    }
-}
-
-function readPort(): number {
-    // console.log("Read port called")
-    const rawPort = process.env.PORT?.trim();
-
-    if (!rawPort) {
-        return DEFAULT_PORT;
+    if (origins.some((origin) => origin.length === 0)) {
+        throw new Error("ORIGINS must contain at least one non-empty origin.");
     }
 
-    const port = Number(rawPort);
-
-    if (!Number.isInteger(port) || port < 1 || port > 65535) {
-        throw new Error(`Invalid PORT "${rawPort}". Expected an integer between 1 and 65535.`);
+    for (const origin of origins) {
+        const parsedOrigin = validateUrl(origin, "ORIGINS entry", ["http:", "https:"]);
+        if (parsedOrigin.origin !== origin) {
+            throw new Error(`Invalid ORIGINS entry "${origin}". Expected an http(s) origin without a path.`);
+        }
     }
 
-    return port;
+    return origins;
 }
 
 export const env = {
-    nodeEnv: process.env.NODE_ENV ?? "production",
-    dbUrl: process.env.DB_URL,
-    port: readPort(),
-    origins: process.env.ALLORIGINS ? "*" : readOrigin(),
-    level:process.env.LOG_LEVEL
+    nodeEnv: validateEnum(process.env.NODE_ENV, "NODE_ENV", NODE_ENV_VALUES, "production"),
+    dbUrl: validateUrl(process.env.DB_URL, "DB_URL", ["postgres:", "postgresql:"]).toString(),
+    port: validateNumber(process.env.PORT, "PORT", {
+        mode: "specific",
+        defaultValue: DEFAULT_PORT,
+        integer: true,
+        min: 1,
+        max: 65535
+    }),
+    origins: validateBoolean(process.env.ALLORIGINS, "ALLORIGINS", false) ? "*" : readOrigins(),
+    level: validateEnum(process.env.LOG_LEVEL, "LOG_LEVEL", LOG_LEVEL_VALUES, "info")
 };
